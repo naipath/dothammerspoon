@@ -11,7 +11,7 @@ local finderApplication = {
     uuid = "Finder",
     image = hs.image.imageFromAppBundle("com.apple.finder")
 }
-local intellijLibraryVersion = "IntelliJIdea2025.1"
+local jetbrainsSupportDir = "~/Library/Application Support/JetBrains/"
 local intellijAppLocation = "//Applications/IntelliJ IDEA.app"
 
 local chooseApplication
@@ -56,20 +56,42 @@ function findShortcuts()
     return shortcuts
 end
 
+function findLatestIntellijVersion()
+    local dir = hs.fs.pathToAbsolute(jetbrainsSupportDir)
+    if not dir then
+        return nil
+    end
+    local latest, latestYear, latestRelease
+    for entry in hs.fs.dir(dir) do
+        local year, release = entry:match("^IntelliJIdea(%d+)%.(%d+)$")
+        if year then
+            year, release = tonumber(year), tonumber(release)
+            if not latest or year > latestYear or (year == latestYear and release > latestRelease) then
+                latest, latestYear, latestRelease = entry, year, release
+            end
+        end
+    end
+    return latest
+end
+
 function findIntellijProjects()
     local projects = {}
-    local path = hs.fs.pathToAbsolute("~/Library/Application Support/JetBrains/" .. intellijLibraryVersion .. "/options/recentProjects.xml")
+    local version = findLatestIntellijVersion()
+    if not version then
+        return {}
+    end
+    local path = hs.fs.pathToAbsolute(jetbrainsSupportDir .. version .. "/options/recentProjects.xml")
     if not path then
         return {}
     end
     local recentProjectsFile = fu:read_file(path)
-    for match in recentProjectsFile:gmatch "entry key=\".-\"" do
-        local projectLocation = string.gsub(string.gsub(match, "entry key=\"$USER_HOME%$", ""), "\"", "")
+    for match in recentProjectsFile:gmatch('entry key=".-"') do
+        local projectLocation = string.gsub(string.gsub(match, 'entry key="$USER_HOME%$', ""), '"', "")
         local projectName = string.gsub(projectLocation, projectLocation:match(".*/"), "")
         table.insert(projects, {
             text = "idea " .. projectName,
             uuid = "idea " .. "~" .. projectLocation,
-            image = hs.image.imageFromMediaFile(intellijAppLocation)
+            image = hs.image.imageFromMediaFile(intellijAppLocation),
         })
     end
     util:reverse(projects)
@@ -99,4 +121,3 @@ chooseApplication = hs.chooser.new(onCompletionHandler)
 
 hs.hotkey.bind(cah, "space", util:bind(chooseApplication, "show"))
 hs.hotkey.bind({ "cmd" }, "space", util:bind(chooseApplication, "show"))
-
