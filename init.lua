@@ -27,6 +27,7 @@ csh = { "cmd", "ctrl", "shift" }
 --
 -- Imports
 --
+require("hs.ipc") -- enables the `hs` CLI (used by pi.lua)
 require("windowmanagement")
 require("terminalswitch")
 require("screenmanagement")
@@ -39,6 +40,7 @@ require("spotlight")
 require("windowhints")
 require("usb")
 require("appearance")
+require("pi")
 
 hs.alert.show("Hammerspoon loaded")
 
